@@ -1,0 +1,7 @@
+name: convnext_tiny_dinov3
+kind: student
+student: convnext_tiny_dinov3
+init: pretrained    # DINOv3 weights
+ckpt: null
+layer_decay: 0.8
+lr: null

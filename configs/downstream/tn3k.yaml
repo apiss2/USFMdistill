@@ -1,0 +1,6 @@
+# @package downstream
+name: tn3k
+task: seg
+root: data/downstream/tn3k
+num_classes: 2
+img_size: 224

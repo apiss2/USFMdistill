@@ -1,0 +1,12 @@
+defaults:
+  - task: cls
+  - downstream: fetal_planes
+  - backbone: convnext_tiny_dinov3_distilled
+  - _self_
+
+seed: 0
+epochs: null          # null -> task/downstream default
+max_steps: -1         # >0 overrides epochs (smoke tests)
+precision: bf16-mixed
+num_workers: 6
+output_dir: null      # default: outputs/finetune/<task>/<dataset>/<backbone>/<timestamp>

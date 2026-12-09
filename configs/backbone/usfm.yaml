@@ -1,0 +1,6 @@
+name: usfm
+kind: usfm
+ckpt: checkpoints/usfm_vitb.pth
+drop_path: 0.1
+layer_decay: 0.9
+lr: 1.0e-4

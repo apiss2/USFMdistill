@@ -1,0 +1,7 @@
+name: convnext_tiny_imagenet
+kind: student
+student: convnext_tiny
+init: pretrained    # timm default ImageNet weights
+ckpt: null
+layer_decay: 0.8
+lr: null

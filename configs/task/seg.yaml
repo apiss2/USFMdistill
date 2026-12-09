@@ -1,0 +1,10 @@
+# @package task
+name: seg
+epochs: 30
+batch_size: 16
+lr: 3.0e-4
+weight_decay: 0.05
+warmup_steps: 100
+decoder: upernet       # upernet | fpn
+decoder_channels: 128
+dice_weight: 1.0

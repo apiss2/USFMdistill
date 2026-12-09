@@ -1,0 +1,6 @@
+name: tinyusfm
+kind: tinyusfm
+ckpt: checkpoints/tinyusfm.pth
+drop_path: 0.0
+layer_decay: 0.9
+lr: 3.0e-4

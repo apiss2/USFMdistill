@@ -15,6 +15,7 @@ dependencies = [
     "pillow",
     "tensorboard",
     "scikit-learn>=1.9.1",
+    "scipy",
 ]
 
 [dependency-groups]

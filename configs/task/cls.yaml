@@ -1,0 +1,9 @@
+# @package task
+name: cls
+epochs: 10
+batch_size: 32
+lr: 3.0e-4
+weight_decay: 0.05
+warmup_steps: 100
+label_smoothing: 0.0
+head: {hidden: 0, dropout: 0.1}

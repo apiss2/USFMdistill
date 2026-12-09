@@ -1,0 +1,7 @@
+name: convnext_tiny_dinov3_distilled
+kind: student
+student: convnext_tiny_dinov3
+init: distilled
+ckpt: outputs/abl/C/student.pt
+layer_decay: 0.8
+lr: null            # null -> task.lr

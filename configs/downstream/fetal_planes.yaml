@@ -1,0 +1,6 @@
+# @package downstream
+name: fetal_planes
+task: cls
+root: data/downstream/fetal_planes
+num_classes: 6
+img_size: 224

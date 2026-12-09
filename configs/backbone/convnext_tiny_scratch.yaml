@@ -1,0 +1,7 @@
+name: convnext_tiny_scratch
+kind: student
+student: convnext_tiny
+init: scratch
+ckpt: null
+layer_decay: 1.0
+lr: null

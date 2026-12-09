@@ -1,0 +1,7 @@
+name: resnet18_scratch
+kind: student
+student: resnet18
+init: scratch
+ckpt: null
+layer_decay: 1.0
+lr: null
