@@ -15,9 +15,20 @@ class DistillModule(L.LightningModule):
     def __init__(self, student="resnet18", pretrained=False, teacher_ckpt="checkpoints/usfm_vitb.pth",
                  teacher_blocks=(3, 5, 7, 11), student_stages=(0, 1, 2, 3), lr=1e-3, weight_decay=0.05,
                  warmup_steps=500, max_steps=None, global_weight=1.0, dense_weights=(1.0, 1.0, 1.0, 1.0),
-                 dense_kind="smooth_l1", dense_cosine_weight=0.0, relation_weight=0.0, teacher_arch="pretrain"):
+                 dense_kind="smooth_l1", dense_cosine_weight=0.0, relation_weight=0.0, teacher_arch="pretrain",
+                 backbone_lr_mult=None, freeze_backbone_steps=None, global_target="mean_patch"):
         super().__init__()
+        # pretrained students: gentle backbone LR + projector-only warmup (safe defaults)
+        if backbone_lr_mult is None:
+            backbone_lr_mult = 0.1 if pretrained else 1.0
+        if freeze_backbone_steps is None:
+            freeze_backbone_steps = 300 if pretrained else 0
+        if global_target not in ("cls", "mean_patch"):
+            raise ValueError(global_target)
         self.save_hyperparameters()
+        self.hparams.backbone_lr_mult = backbone_lr_mult
+        self.hparams.freeze_backbone_steps = freeze_backbone_steps
+        self._frozen = False
         self.mapping = LayerMapping(tuple(teacher_blocks), tuple(student_stages))
         self.student = build_student(student, pretrained=pretrained)
         self.projectors = StagewiseProjectors(self.student.channels)
@@ -35,7 +46,28 @@ class DistillModule(L.LightningModule):
     def train(self, mode=True):
         super().train(mode)
         self.teacher.eval()
+        if self._frozen:
+            self.student.eval()  # keep BN running stats fixed while the backbone is frozen
         return self
+
+    def _set_frozen(self, frozen: bool):
+        self._frozen = frozen
+        for p in self.student.parameters():
+            p.requires_grad_(not frozen)
+        if self.training:
+            self.student.train(not frozen)
+
+    def update_freeze(self, step: int):
+        """Backbone is frozen for the first `freeze_backbone_steps` optimizer steps."""
+        want = step < self.hparams.freeze_backbone_steps
+        if want != self._frozen:
+            self._set_frozen(want)
+
+    def on_train_start(self):
+        self.update_freeze(self.global_step)
+
+    def on_train_batch_start(self, batch, batch_idx):
+        self.update_freeze(self.global_step)
 
     def forward(self, x):
         return self.student(x)
@@ -44,12 +76,14 @@ class DistillModule(L.LightningModule):
         x = batch
         with torch.no_grad():
             t = self.teacher.forward_intermediates(x, layers=self.mapping.teacher_blocks)
-        s = self.student(x)
+        with torch.set_grad_enabled(not self._frozen):
+            s = self.student(x)
         # losses in fp32 for stability
         logs = {}
         total = 0.0
         g = self.projectors.glob(s["pooled"]).float()
-        lg = global_cosine_loss(g, t["pooled"].float())
+        gt = t["cls"] if self.hparams.global_target == "cls" else t["mean_patch"]
+        lg = global_cosine_loss(g, gt.float())
         logs["loss/global"] = lg
         total = total + self.hparams.global_weight * lg
         for k, (si, _) in enumerate(self.mapping.pairs()):
@@ -68,19 +102,37 @@ class DistillModule(L.LightningModule):
         return total
 
     def configure_optimizers(self):
-        params = [p for p in list(self.student.parameters()) + list(self.projectors.parameters())]
-        decay = [p for p in params if p.ndim > 1]
-        no_decay = [p for p in params if p.ndim <= 1]
-        opt = torch.optim.AdamW([{"params": decay, "weight_decay": self.hparams.weight_decay},
-                                 {"params": no_decay, "weight_decay": 0.0}], lr=self.hparams.lr)
+        def split(params):
+            params = list(params)
+            return ([p for p in params if p.ndim > 1], [p for p in params if p.ndim <= 1])
+
+        wd = self.hparams.weight_decay
+        lr = self.hparams.lr
+        bb_lr = lr * self.hparams.backbone_lr_mult
+        bd, bn = split(self.student.parameters())
+        pd, pn = split(self.projectors.parameters())
+        groups = [
+            {"params": bd, "weight_decay": wd, "lr": bb_lr, "name": "backbone_decay"},
+            {"params": bn, "weight_decay": 0.0, "lr": bb_lr, "name": "backbone_nodecay"},
+            {"params": pd, "weight_decay": wd, "lr": lr, "name": "proj_decay"},
+            {"params": pn, "weight_decay": 0.0, "lr": lr, "name": "proj_nodecay"},
+        ]
+        opt = torch.optim.AdamW(groups)
         total = self.hparams.max_steps or self.trainer.estimated_stepping_batches
-        warm = self.hparams.warmup_steps
+        warm = max(1, self.hparams.warmup_steps)
+        freeze = self.hparams.freeze_backbone_steps
 
-        def f(step):
-            if step < warm:
-                return (step + 1) / warm
-            p = (step - warm) / max(1, total - warm)
-            return 0.5 * (1 + math.cos(math.pi * min(1.0, p)))
+        def make(start):
+            # linear warmup over `warm` steps beginning at `start`, then cosine to 0 at `total`
+            def f(step):
+                if step < start:
+                    return 0.0  # backbone frozen (no grads) until `start`
+                if step - start < warm:
+                    return (step - start + 1) / warm
+                p = (step - start - warm) / max(1, total - start - warm)
+                return 0.5 * (1 + math.cos(math.pi * min(1.0, p)))
+            return f
 
-        sched = torch.optim.lr_scheduler.LambdaLR(opt, f)
+        proj_f, bb_f = make(0), make(freeze)
+        sched = torch.optim.lr_scheduler.LambdaLR(opt, [bb_f, bb_f, proj_f, proj_f])
         return {"optimizer": opt, "lr_scheduler": {"scheduler": sched, "interval": "step"}}

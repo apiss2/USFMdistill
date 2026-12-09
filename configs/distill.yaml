@@ -9,6 +9,9 @@ seed: 0
 lr: 1.0e-3
 weight_decay: 0.05
 warmup_steps: 500
+backbone_lr_mult: null       # null -> 0.1 if student.pretrained else 1.0
+freeze_backbone_steps: null  # null -> 300 if student.pretrained else 0
+global_target: mean_patch    # cls | mean_patch
 epochs: 20
 max_steps: -1          # >0 overrides epochs (smoke tests)
 precision: bf16-mixed

@@ -472,7 +472,8 @@ class VisionTransformer(nn.Module):
         layers: 0-based block indices; the output of block i is returned.
         norm: if True, apply the model's final LayerNorm (``norm`` or ``fc_norm``) to the
         intermediate patch tokens.
-        Returns dict: feats (list of [B, C, H, W]), cls [B, C], pooled [B, C]
+        Returns dict: feats (list of [B, C, H, W]), cls [B, C], mean_patch [B, C] (patch-token mean
+        after final ``norm``), pooled [B, C]
         (``pooled`` is identical to ``forward_features(x)``).
         """
         x = self.patch_embed(x)
@@ -504,7 +505,9 @@ class VisionTransformer(nn.Module):
             pooled = self.fc_norm(xn[:, 1:, :].mean(1))
         else:
             pooled = xn[:, 0]
-        return {"feats": [collected[i] for i in layers], "cls": cls, "pooled": pooled}
+        # mean over patch tokens after the final norm (works for both pretrain and mean-pool archs)
+        mean_patch = xn[:, 1:, :].mean(1)
+        return {"feats": [collected[i] for i in layers], "cls": cls, "pooled": pooled, "mean_patch": mean_patch}
 
     def forward(self, x):
         x = self.forward_features(x)

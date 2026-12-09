@@ -56,7 +56,9 @@ def main():
         teacher_blocks=tuple(cfg.layer_mapping.teacher_blocks), student_stages=tuple(cfg.layer_mapping.student_stages),
         lr=cfg.lr, weight_decay=cfg.weight_decay, warmup_steps=cfg.warmup_steps, max_steps=max_steps,
         global_weight=lc.global_weight, dense_weights=tuple(lc.dense_weights), dense_kind=lc.dense_kind,
-        dense_cosine_weight=lc.dense_cosine_weight, relation_weight=lc.relation_weight)
+        dense_cosine_weight=lc.dense_cosine_weight, relation_weight=lc.relation_weight,
+        backbone_lr_mult=cfg.backbone_lr_mult, freeze_backbone_steps=cfg.freeze_backbone_steps,
+        global_target=cfg.global_target)
     OmegaConf.save(cfg, out / "config.yaml")
     trainer = L.Trainer(
         max_steps=max_steps, precision=cfg.precision, accelerator="auto", devices=1,
