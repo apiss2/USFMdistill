@@ -1,0 +1,9 @@
+root: data/pretrain
+manifest: manifest.csv
+exclude_splits: [test]
+exclude_sources: []
+img_size: 224
+scale: [0.4, 1.0]
+batch_size: 64
+num_workers: 6
+limit: null
