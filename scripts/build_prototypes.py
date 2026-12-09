@@ -42,7 +42,10 @@ class PoolDataset(Dataset):
 
 @torch.no_grad()
 def spherical_kmeans(X, K, iters=10, chunk=32768, seed=0):
-    """X [N, D] (unit-norm, fp16/32, on GPU). Returns (centroids [K, D] fp32 unit-norm, sizes [K])."""
+    """X [N, D] (unit-norm, fp16/32, on GPU). Returns (centroids [K, D] fp32 unit-norm, sizes [K], n_empty).
+
+    Empty clusters are re-seeded with the points farthest (lowest cosine) from their current centroid.
+    """
     g = torch.Generator(device="cpu").manual_seed(seed)
     N, D = X.shape
     K = min(K, N)
@@ -50,26 +53,40 @@ def spherical_kmeans(X, K, iters=10, chunk=32768, seed=0):
 
     def assign(C):
         Ch = C.to(X.dtype)
-        out = torch.empty(N, dtype=torch.long, device=X.device)
+        idx = torch.empty(N, dtype=torch.long, device=X.device)
+        sim = torch.empty(N, device=X.device)
         for i in range(0, N, chunk):
-            out[i:i + chunk] = (X[i:i + chunk] @ Ch.t()).argmax(1)
-        return out
+            s, a = (X[i:i + chunk] @ Ch.t()).float().max(1)
+            idx[i:i + chunk], sim[i:i + chunk] = a, s
+        return idx, sim
+
+    def reseed(C, a, sim):
+        cnt = torch.bincount(a, minlength=K)
+        empty = (cnt == 0).nonzero().squeeze(1)
+        if len(empty):
+            far = sim.topk(len(empty), largest=False).indices
+            C[empty] = X[far].float()
+        return C, len(empty)
 
     for it in range(iters):
-        a = assign(C)
+        a, sim = assign(C)
         sums = torch.zeros(K, D, device=X.device)
-        cnt = torch.bincount(a, minlength=K)
         for i in range(0, N, chunk):
             sums.index_add_(0, a[i:i + chunk], X[i:i + chunk].float())
-        empty = cnt == 0
+        cnt = torch.bincount(a, minlength=K)
         newC = F.normalize(sums, dim=1)
-        if empty.any():  # reseed empty clusters with random points
-            idx = torch.randint(0, N, (int(empty.sum()),), generator=g).to(X.device)
-            newC[empty] = X[idx].float()
-        C = newC
-        print(f"  kmeans iter {it + 1}/{iters}: empty={int(empty.sum())}", flush=True)
-    a = assign(C)
-    return C, torch.bincount(a, minlength=K).cpu()
+        newC[cnt == 0] = C[cnt == 0]
+        C, ne = reseed(newC, a, sim)
+        print(f"  kmeans iter {it + 1}/{iters}: empty={ne}", flush=True)
+    # final: reseed + reassign until no cluster is empty
+    for _ in range(10):
+        a, sim = assign(C)
+        C, ne = reseed(C, a, sim)
+        if ne == 0:
+            break
+    a, sim = assign(C)
+    sizes = torch.bincount(a, minlength=K).cpu()
+    return C, sizes, int((sizes == 0).sum())
 
 
 def main():
@@ -125,14 +142,14 @@ def main():
     del teacher
 
     print("k-means (image)", flush=True)
-    Ci, si = spherical_kmeans(img.to(dev), args.k_img, args.iters, seed=args.seed)
+    Ci, si, ei = spherical_kmeans(img.to(dev), args.k_img, args.iters, seed=args.seed)
     print("k-means (patch)", flush=True)
-    Cp, sp = spherical_kmeans(patch.to(dev), args.k_patch, args.iters, seed=args.seed)
+    Cp, sp, ep = spherical_kmeans(patch.to(dev), args.k_patch, args.iters, seed=args.seed)
     stats = lambda s: dict(min=int(s.min()), median=float(s.median()), max=int(s.max()))
     meta = dict(n_images=len(img), n_patches=len(patch), k_img=Ci.shape[0], k_patch=Cp.shape[0],
                 iters=args.iters, patches_per_image=args.patches_per_image, seed=args.seed,
                 teacher_ckpt=args.ckpt, feature="final-normed tokens / mean_patch",
-                size_stats_img=stats(si), size_stats_patch=stats(sp), seconds=time.time() - t0)
+                empty_img=ei, empty_patch=ep, size_stats_img=stats(si), size_stats_patch=stats(sp), seconds=time.time() - t0)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     torch.save({"img": Ci.cpu(), "patch": Cp.cpu(), "meta": meta}, args.out)
     print(meta, flush=True)
