@@ -1,0 +1,6 @@
+name: usfm_vitb
+ckpt_path: checkpoints/usfm_vitb.pth
+img_size: 224
+layers: [3, 5, 7, 11]
+embed_dim: 768
+grid: [14, 14]
