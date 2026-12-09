@@ -1,0 +1,4 @@
+defaults:
+  - baseline
+  - _self_
+relation_weight: 1.0

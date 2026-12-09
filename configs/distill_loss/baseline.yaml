@@ -1,0 +1,5 @@
+global_weight: 1.0
+dense_weights: [1.0, 1.0, 1.0, 1.0]
+dense_kind: smooth_l1
+dense_cosine_weight: 0.0
+relation_weight: 0.0
