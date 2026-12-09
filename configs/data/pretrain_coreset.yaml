@@ -1,0 +1,6 @@
+# Same pool, restricted to a coreset manifest written by scripts/select_coreset.py
+# (set the file: `data=pretrain_coreset data.manifest=manifest_coreset_<N>.csv`).
+defaults:
+  - pretrain
+  - _self_
+manifest: manifest_coreset.csv

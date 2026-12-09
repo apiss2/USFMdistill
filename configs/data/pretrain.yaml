@@ -1,9 +1,13 @@
 root: data/pretrain
-manifest: manifest.csv
+manifest: manifest.csv          # coreset: data=pretrain_coreset or data.manifest=manifest_coreset_<N>.csv
 exclude_splits: [test]
 exclude_sources: []
 img_size: 224
-scale: [0.4, 1.0]
+scale: [0.4, 1.0]               # single-view crop scale (baseline; unchanged)
+# multi-crop (used when distill_loss.views asks for more than 1 global view or any local view)
+global_scale: [0.32, 1.0]
+local_size: 96
+local_scale: [0.05, 0.32]
 batch_size: 64
 num_workers: 6
 limit: null

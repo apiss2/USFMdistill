@@ -16,7 +16,7 @@ class UnlabeledManifestDataset(Dataset):
         self.root = Path(root)
         self.transform = transform or train_transform()
         exclude_splits, exclude_sources = set(exclude_splits or ()), set(exclude_sources or ())
-        self.paths, self.sources = [], []
+        self.paths, self.sources, self.rows = [], [], []
         self.kept_by_split = {}
         with open(self.root / manifest, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
@@ -27,8 +27,9 @@ class UnlabeledManifestDataset(Dataset):
                 self.kept_by_split[r.get("orig_split", "")] = self.kept_by_split.get(r.get("orig_split", ""), 0) + 1
                 self.paths.append(r["path"])
                 self.sources.append(r["source"])
+                self.rows.append(r)
         if limit:
-            self.paths, self.sources = self.paths[:limit], self.sources[:limit]
+            self.paths, self.sources, self.rows = self.paths[:limit], self.sources[:limit], self.rows[:limit]
 
     def __len__(self):
         return len(self.paths)
@@ -38,6 +39,6 @@ class UnlabeledManifestDataset(Dataset):
         return self.transform(img)
 
 
-def make_loader(ds, batch_size=64, num_workers=6, shuffle=True):
+def make_loader(ds, batch_size=64, num_workers=6, shuffle=True, collate_fn=None):
     return DataLoader(ds, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers,
-                      persistent_workers=num_workers > 0, pin_memory=True, drop_last=shuffle)
+                      persistent_workers=num_workers > 0, pin_memory=True, drop_last=shuffle, collate_fn=collate_fn)

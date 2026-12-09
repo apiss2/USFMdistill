@@ -1,5 +1,19 @@
+# Phase 1 baseline: global cosine on the teacher patch-mean + dense SmoothL1 on 4 mapped stages.
 global_weight: 1.0
 dense_weights: [1.0, 1.0, 1.0, 1.0]
 dense_kind: smooth_l1
 dense_cosine_weight: 0.0
 relation_weight: 0.0
+
+# Batch views the dataset must produce for this loss set
+views:
+  global: 1            # Vg: 224 crops the teacher (and masked student) see
+  local: 0             # Vl: 96 crops, student only
+masking:               # input-mask generator (only used by terms that need masks)
+  enabled: false
+  prob: 0.5            # fraction of images (per global view) that get masked
+  ratio: [0.1, 0.5]    # masked-patch fraction range
+  token: channel       # learnable mask token: channel [3] | patch [3,16,16]
+weighting:             # consistency-driven dynamic weights (TinyUSFM)
+  enabled: false
+terms: {}              # extra terms: ds_mim_spatial, ds_mim_freq, dino, ibot, koleo, gram

@@ -1,0 +1,16 @@
+# Baseline + DINO + iBOT + KoLeo + Gram anchoring (fixed USFM prototypes), multi-crop.
+defaults:
+  - baseline
+  - _self_
+views:
+  global: 2
+  local: 4
+masking:
+  enabled: true
+  prob: 0.5
+  ratio: [0.1, 0.5]
+terms:
+  dino: {weight: 1.0, prototypes_path: checkpoints/prototypes_usfm.pt, student_temp: 0.1, teacher_temp: 0.05, method: center}  # centering: Sinkhorn over ~128 images/step is unreliable
+  ibot: {weight: 1.0, prototypes_path: checkpoints/prototypes_usfm.pt, stage: 2, student_temp: 0.1, teacher_temp: 0.05, method: sinkhorn}
+  koleo: {weight: 0.1}
+  gram: {weight: 1.0, layer: -1}
