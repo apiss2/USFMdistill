@@ -7,3 +7,4 @@ scale: [0.4, 1.0]
 batch_size: 64
 num_workers: 6
 limit: null
+exclude_benchmark_overlap: true

@@ -34,3 +34,16 @@ def test_module_step_and_no_teacher_in_state():
     assert torch.isfinite(loss)
     assert all(p.grad is None for p in m.teacher.parameters())
     assert any(p.grad is not None for p in m.student.parameters())
+
+
+def test_benchmark_overlap_filter(tmp_path):
+    (tmp_path / "images").mkdir()
+    Image.new("L", (64, 64), 5).save(tmp_path / "images" / "x.png")
+    lines = [
+        "path,source,orig_path,orig_split,width,height,benchmark_overlap",
+        "images/x.png,a,,train,64,64,",
+        "images/x.png,a,,train,64,64,UF1990",
+    ]
+    (tmp_path / "manifest.csv").write_text(chr(10).join(lines) + chr(10))
+    assert len(UnlabeledManifestDataset(tmp_path)) == 1
+    assert len(UnlabeledManifestDataset(tmp_path, exclude_benchmark_overlap=False)) == 2

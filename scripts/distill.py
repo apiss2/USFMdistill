@@ -44,8 +44,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     d = cfg.data
     ds = UnlabeledManifestDataset(d.root, d.manifest, d.exclude_splits, d.exclude_sources,
-                                  train_transform(d.img_size, tuple(d.scale)), d.limit)
-    print(f"[data] {len(ds)} training images")
+                                  train_transform(d.img_size, tuple(d.scale)), d.limit,
+                                  d.get("exclude_benchmark_overlap", True))
+    print(f"[data] {len(ds)} training images; per orig_split: {ds.kept_by_split}")
     loader = make_loader(ds, d.batch_size, d.num_workers)
     steps_per_epoch = max(1, len(loader))
     max_steps = cfg.max_steps if cfg.max_steps > 0 else cfg.epochs * steps_per_epoch
