@@ -15,8 +15,7 @@ uv run pre-commit install
 ## 開発
 
 ```
-uv run pytest                      # カバレッジ（coverage.lcov も出力）
-uv run crap4py src --lcov coverage.lcov
+uv run pytest                      # カバレッジと CRAP スコアを表示
 uv run ruff check . && uv run ruff format .
 uv run ty check
 uv run pre-commit run --all-files

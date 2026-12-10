@@ -23,7 +23,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "crap4py",
+    "pytest-crap",
     "pre-commit",
     "pytest",
     "pytest-cov",
@@ -49,7 +49,7 @@ explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=usfmdistill --cov-report=term-missing --cov-report=lcov:coverage.lcov"
+addopts = "--cov=usfmdistill --cov-report=term-missing --crap"
 
 [tool.coverage.run]
 source = ["src/usfmdistill"]
