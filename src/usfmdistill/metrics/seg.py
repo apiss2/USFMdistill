@@ -5,7 +5,6 @@ from scipy import ndimage
 
 
 def dice_iou(pred: np.ndarray, gt: np.ndarray) -> tuple[float, float]:
-    """Binary masks. Returns (nan, nan) when both are empty."""
     p, g = pred.astype(bool), gt.astype(bool)
     inter = float((p & g).sum())
     sp, sg = float(p.sum()), float(g.sum())
@@ -19,7 +18,6 @@ def _surface(m: np.ndarray) -> np.ndarray:
 
 
 def hd95(pred: np.ndarray, gt: np.ndarray) -> float:
-    """95th-percentile Hausdorff distance in pixels. nan if both empty; image diagonal if only one is."""
     p, g = pred.astype(bool), gt.astype(bool)
     if not p.any() and not g.any():
         return float("nan")
@@ -32,18 +30,12 @@ def hd95(pred: np.ndarray, gt: np.ndarray) -> float:
 
 
 class SegMetrics:
-    """Per-image, per-foreground-class Dice/IoU/HD95, averaged over classes then images.
-
-    Image/class pairs where both prediction and GT are empty are skipped.
-    """
-
     def __init__(self, num_classes: int, hd: bool = True):
         self.n, self.hd = num_classes, hd
         self.rows: list[tuple[float, float, float]] = []
 
     def update(self, pred: np.ndarray, gt: np.ndarray):
-        """pred, gt: integer arrays [B, H, W]."""
-        for p, g in zip(pred, gt):
+        for p, g in zip(pred, gt, strict=False):
             d, i, h = [], [], []
             for c in range(1, self.n):
                 dc, ic = dice_iou(p == c, g == c)
@@ -57,4 +49,8 @@ class SegMetrics:
 
     def compute(self) -> dict:
         a = np.array(self.rows) if self.rows else np.full((1, 3), np.nan)
-        return {"dice": float(np.nanmean(a[:, 0])), "iou": float(np.nanmean(a[:, 1])), "hd95": float(np.nanmean(a[:, 2]))}
+        return {
+            "dice": float(np.nanmean(a[:, 0])),
+            "iou": float(np.nanmean(a[:, 1])),
+            "hd95": float(np.nanmean(a[:, 2])),
+        }

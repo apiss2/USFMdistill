@@ -1,4 +1,3 @@
-"""Builds the list of loss terms from the (Hydra-style) loss config."""
 from __future__ import annotations
 
 import torch.nn as nn
@@ -10,9 +9,17 @@ DEFAULT_PROTOTYPES = "checkpoints/prototypes_usfm.pt"
 EXTRA_TERMS = ("ds_mim_spatial", "ds_mim_freq", "dino", "ibot", "koleo", "gram")
 
 
-def build_terms(*, channels, global_weight, global_target, dense_weights, dense_kind, dense_cosine_weight,
-                relation_weight, terms=None) -> nn.ModuleDict:
-    """Baseline terms (global, dense, relation) plus every entry of ``terms`` with weight > 0."""
+def build_terms(
+    *,
+    channels,
+    global_weight,
+    global_target,
+    dense_weights,
+    dense_kind,
+    dense_cosine_weight,
+    relation_weight,
+    terms=None,
+) -> nn.ModuleDict:
     out = nn.ModuleDict()
     if global_weight > 0:
         out["global"] = GlobalTerm(global_weight, global_target)
@@ -24,6 +31,7 @@ def build_terms(*, channels, global_weight, global_target, dense_weights, dense_
     def load(path):
         if path not in protos:
             from usfmdistill.distill.prototypes import FixedPrototypes
+
             protos[path] = FixedPrototypes.load_pair(path)[:2]
         return protos[path]
 

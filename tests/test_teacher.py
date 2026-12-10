@@ -36,7 +36,6 @@ def test_matches_vendor():
     spec.loader.exec_module(mod)
     torch.manual_seed(0)
     ours, _ = build_usfm_teacher(None, arch="tinyusfm")
-    # vendor defaults to qk_scale=True (scale 1.0); mirror that for a like-for-like check.
     ours = type(ours)(norm_layer=partial(nn.LayerNorm, eps=1e-6), qk_scale=True).eval()
     ref = mod.VisionTransformer(norm_layer=partial(nn.LayerNorm, eps=1e-6))
     ref.load_state_dict(ours.state_dict())
@@ -58,7 +57,6 @@ def test_ckpt_keys():
     out = m.forward_intermediates(torch.randn(1, 3, 224, 224))
     assert all(torch.isfinite(f).all() for f in out["feats"])
 
-    # The TinyUSFM-style config does not match this checkpoint (documented in usfm.py).
     _, info2 = build_usfm_teacher(CKPT, arch="tinyusfm")
     print("tinyusfm-arch missing:", len(info2.missing_keys), "unexpected:", len(info2.unexpected_keys))
     assert not any(p.requires_grad for p in m.parameters())

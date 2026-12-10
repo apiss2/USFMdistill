@@ -1,5 +1,3 @@
-"""Segmentation folders (TinyUSFM-compatible): root/{train,val,test}/{images,masks}/<stem>.<ext>
-with integer label masks (0 = background)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -16,25 +14,30 @@ from .transforms import IMAGENET_MEAN, IMAGENET_STD
 
 
 def seg_transform(train: bool, size: int = 224):
-    """Joint image+mask transform (tv_tensors.Mask is resampled with nearest, photometric ops skip it)."""
     tail = [T.ToDtype(torch.float32, scale=True)]
     if not train:
         geo = [T.Resize((size, size), interpolation=T.InterpolationMode.BICUBIC, antialias=True)]
         return T.Compose(geo + tail)
-    return T.Compose([
-        T.RandomResizedCrop(size, scale=(0.6, 1.0), ratio=(0.8, 1.25), antialias=True),
-        T.RandomHorizontalFlip(),
-        T.RandomRotation(10),
-        T.ColorJitter(brightness=0.2, contrast=0.2),
-    ] + tail)
+    return T.Compose(
+        [
+            T.RandomResizedCrop(size, scale=(0.6, 1.0), ratio=(0.8, 1.25), antialias=True),
+            T.RandomHorizontalFlip(),
+            T.RandomRotation(10),
+            T.ColorJitter(brightness=0.2, contrast=0.2),
+        ]
+        + tail
+    )
 
 
 class SegFolderDataset(Dataset):
     def __init__(self, root, split: str, train: bool | None = None, size: int = 224):
         d = Path(root) / split
         masks = {p.stem: p for p in (d / "masks").iterdir() if p.suffix.lower() in IMG_EXT}
-        self.pairs = [(p, masks[p.stem]) for p in sorted((d / "images").iterdir())
-                      if p.suffix.lower() in IMG_EXT and p.stem in masks]
+        self.pairs = [
+            (p, masks[p.stem])
+            for p in sorted((d / "images").iterdir())
+            if p.suffix.lower() in IMG_EXT and p.stem in masks
+        ]
         if not self.pairs:
             raise FileNotFoundError(f"no image/mask pairs under {d}")
         self.tf = seg_transform(split == "train" if train is None else train, size)

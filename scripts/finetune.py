@@ -1,8 +1,3 @@
-"""Fine-tune any backbone on a downstream task with shared heads/training code.
-
-uv run python scripts/finetune.py task=cls downstream=fetal_planes backbone=usfm epochs=10
-uv run python scripts/finetune.py task=seg downstream=tn3k backbone=convnext_tiny_dinov3
-"""
 import json
 import sys
 import time
@@ -28,7 +23,6 @@ def backbone_dict(b):
 
 
 def main():
-    # hydra.main's CLI parser is broken on Python 3.14: use the compose API (same override syntax).
     cfg_dir = str(Path(__file__).resolve().parents[1] / "configs")
     with initialize_config_dir(config_dir=cfg_dir, version_base=None):
         cfg = compose(config_name="finetune", overrides=sys.argv[1:])
@@ -45,30 +39,58 @@ def main():
     D = ClsFolderDataset if t.name == "cls" else SegFolderDataset
     sets = {s: D(ds_cfg.root, s, size=ds_cfg.img_size) for s in ("train", "val", "test")}
     nw = cfg.num_workers
-    loaders = {s: make_loader(d, t.batch_size, nw, shuffle=(s == "train"), drop_last=(s == "train")) for s, d in sets.items()}
+    loaders = {
+        s: make_loader(d, t.batch_size, nw, shuffle=(s == "train"), drop_last=(s == "train")) for s, d in sets.items()
+    }
     print(f"[data] {ds_cfg.name}: " + ", ".join(f"{s}={len(d)}" for s, d in sets.items()))
-    common = dict(backbone_cfg=backbone_dict(bb), num_classes=ds_cfg.num_classes, lr=lr, weight_decay=t.weight_decay,
-                  layer_decay=bb.layer_decay, warmup_steps=t.warmup_steps)
+    common = dict(
+        backbone_cfg=backbone_dict(bb),
+        num_classes=ds_cfg.num_classes,
+        lr=lr,
+        weight_decay=t.weight_decay,
+        layer_decay=bb.layer_decay,
+        warmup_steps=t.warmup_steps,
+    )
     if t.name == "cls":
-        model = ClsModule(**common, head_hidden=t.head.hidden, head_dropout=t.head.dropout,
-                          label_smoothing=t.label_smoothing)
+        model = ClsModule(
+            **common, head_hidden=t.head.hidden, head_dropout=t.head.dropout, label_smoothing=t.label_smoothing
+        )
     else:
         model = SegModule(**common, decoder=t.decoder, decoder_channels=t.decoder_channels, dice_weight=t.dice_weight)
     OmegaConf.save(cfg, out / "config.yaml")
-    ckpt = ModelCheckpoint(dirpath=out / "ckpt", filename="best", monitor=model.monitor, mode="max",
-                           save_top_k=1, save_weights_only=True)
+    ckpt = ModelCheckpoint(
+        dirpath=out / "ckpt", filename="best", monitor=model.monitor, mode="max", save_top_k=1, save_weights_only=True
+    )
     trainer = L.Trainer(
-        max_epochs=epochs, max_steps=cfg.max_steps, precision=cfg.precision, accelerator="auto", devices=1,
-        default_root_dir=str(out), logger=CSVLogger(str(out), name="csv", version=""),
-        callbacks=[ckpt, LearningRateMonitor()], log_every_n_steps=20, enable_progress_bar=True,
-        num_sanity_val_steps=0, gradient_clip_val=1.0)
+        max_epochs=epochs,
+        max_steps=cfg.max_steps,
+        precision=cfg.precision,
+        accelerator="auto",
+        devices=1,
+        default_root_dir=str(out),
+        logger=CSVLogger(str(out), name="csv", version=""),
+        callbacks=[ckpt, LearningRateMonitor()],
+        log_every_n_steps=20,
+        enable_progress_bar=True,
+        num_sanity_val_steps=0,
+        gradient_clip_val=1.0,
+    )
     t0 = time.time()
     trainer.fit(model, loaders["train"], loaders["val"])
     train_time = time.time() - t0
     trainer.test(model, loaders["test"], ckpt_path="best", weights_only=False)
-    res = {"task": t.name, "dataset": ds_cfg.name, "backbone": bb.name, "lr": lr, "epochs_run": trainer.current_epoch,
-           "global_steps": trainer.global_step, "train_time_s": round(train_time, 1),
-           "best_val": model.best_val, "test": model.test_result, "best_ckpt": str(ckpt.best_model_path)}
+    res = {
+        "task": t.name,
+        "dataset": ds_cfg.name,
+        "backbone": bb.name,
+        "lr": lr,
+        "epochs_run": trainer.current_epoch,
+        "global_steps": trainer.global_step,
+        "train_time_s": round(train_time, 1),
+        "best_val": model.best_val,
+        "test": model.test_result,
+        "best_ckpt": str(ckpt.best_model_path),
+    }
     (out / "metrics.json").write_text(json.dumps(res, indent=2))
     print("[result]", json.dumps(res))
 

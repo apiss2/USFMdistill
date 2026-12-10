@@ -1,18 +1,3 @@
-"""Feature-gradient coreset selection over the distillation pool.
-
-uv run python scripts/select_coreset.py --ratio 0.1 [--limit N] [--n_aug 3] [--student resnet18]
-
-Applies the same exclusions as the distillation dataset (orig_split == test, non-empty
-benchmark_overlap) and writes data/pretrain/manifest_coreset_<N>.csv (same columns as the manifest),
-usable with `data.manifest=manifest_coreset_<N>.csv`.
-
-Per-sample "gradient" = norm of d(baseline global-cosine loss)/d(last Linear of the student's global
-projector) for a freshly initialised (seeded) student + projector. The loss is L = 1 - cos(g, t) with
-g = W h + b, so the gradient of W is outer(dL/dg, h) and its Frobenius norm is ||dL/dg|| * ||h|| (the
-bias gradient adds ||dL/dg||^2); this is computed exactly, per sample, from one backward pass. It is
-measured under --n_aug random augmentations per image; their mean/std give the stability and
-magnitude scores (TinyUSFM uses the spread over early training epochs instead).
-"""
 import argparse
 import csv
 import time
@@ -84,9 +69,8 @@ def main():
             g = last(h)
             loss = (1 - torch.nn.functional.cosine_similarity(g, tgt, dim=-1)).sum()
             (dg,) = torch.autograd.grad(loss, g)
-            # ||dW||_F^2 = ||dg||^2 ||h||^2 ; bias grad adds ||dg||^2
             n = dg.norm(dim=-1) * torch.sqrt(h.norm(dim=-1) ** 2 + 1)
-            gn[i:i + len(x), aug] = n.cpu()
+            gn[i : i + len(x), aug] = n.cpu()
             i += len(x)
         print(f"[coreset] gradient pass {aug + 1}/{a.n_aug}")
     quality = gradient_quality(gn, a.alpha)

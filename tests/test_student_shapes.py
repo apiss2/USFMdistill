@@ -12,6 +12,6 @@ def test_student_shapes(alias):
         out = m(x)
     assert m.strides == [4, 8, 16, 32]
     assert len(out["stages"]) == 4
-    for f, c, s in zip(out["stages"], m.channels, m.strides):
+    for f, c, s in zip(out["stages"], m.channels, m.strides, strict=False):
         assert f.shape == (2, c, 224 // s, 224 // s)
     assert out["pooled"].shape == (2, m.num_features)

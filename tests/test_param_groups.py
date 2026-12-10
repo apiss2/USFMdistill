@@ -13,7 +13,6 @@ def test_cnn_layer_ids(name):
     ids, top = layer_ids(bb)
     assert top == 4 and set(ids.values()) == {0, 1, 2, 3, 4}, set(ids.values())
     assert len(ids) == len(list(bb.named_parameters()))
-    # ids are monotone in module order
     seq = [ids[n] for n, _ in bb.named_parameters()]
     assert seq == sorted(seq)
 
@@ -43,6 +42,5 @@ def test_vit_lr_decay():
     s = {g["name"]: g["lr_scale"] for g in gs}
     assert s["bb/12/False"] == pytest.approx(0.9) and s["bb/0/False"] == pytest.approx(0.9**13)
     assert s["bb/13/False"] == 1.0
-    # pos_embed / cls_token are no-decay
     nd = [g for g in gs if g["name"] == "bb/0/True"][0]
     assert any(p is bb.vit.pos_embed for p in nd["params"])

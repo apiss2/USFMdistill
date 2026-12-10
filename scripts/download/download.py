@@ -1,13 +1,16 @@
-"""Download + safely extract sources into data/raw/<name>/. Usage:
-  uv run --no-project --with requests,gdown,tqdm python scripts/download/download.py DATA_ROOT [name ...]
-Archives are untrusted: extracted with zipfile (path-checked) or bsdtar; nothing is executed.
-"""
-import sys, os, zipfile, subprocess, shutil, time
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
 import requests
+
 sys.path.insert(0, str(Path(__file__).parent))
 from sources import SOURCES
+
 
 def _part(url, a, b, pf, tries=8):
     if pf.exists() and pf.stat().st_size == b - a + 1:
@@ -23,13 +26,15 @@ def _part(url, a, b, pf, tries=8):
                         f.write(c)
                 if tmp.stat().st_size != b - a + 1:
                     raise RuntimeError("short part")
-                tmp.rename(pf); return
+                tmp.rename(pf)
+                return
         except Exception as e:
-            time.sleep(2 * (t + 1)); err = e
+            time.sleep(2 * (t + 1))
+            err = e
     raise err
 
+
 def fetch(url, dst, workers=12, chunk=16 << 20):
-    """Parallel ranged download (resumable at chunk granularity); falls back to a single stream."""
     dst = Path(dst)
     if dst.exists():
         return
@@ -45,8 +50,10 @@ def fetch(url, dst, workers=12, chunk=16 << 20):
             with open(tmp, "wb") as f:
                 for c in r.iter_content(1 << 20):
                     f.write(c)
-        tmp.rename(dst); return
-    pdir = dst.with_name(dst.name + ".parts"); pdir.mkdir(exist_ok=True)
+        tmp.rename(dst)
+        return
+    pdir = dst.with_name(dst.name + ".parts")
+    pdir.mkdir(exist_ok=True)
     rngs = [(a, min(a + chunk, total) - 1) for a in range(0, total, chunk)]
     with ThreadPoolExecutor(workers) as ex:
         futs = [ex.submit(_part, url, a, b, pdir / f"{i:05d}") for i, (a, b) in enumerate(rngs)]
@@ -58,7 +65,9 @@ def fetch(url, dst, workers=12, chunk=16 << 20):
             with open(pdir / f"{i:05d}", "rb") as f:
                 shutil.copyfileobj(f, out)
     assert tmp.stat().st_size == total
-    tmp.rename(dst); shutil.rmtree(pdir)
+    tmp.rename(dst)
+    shutil.rmtree(pdir)
+
 
 def safe_unzip(zp, out):
     out = Path(out).resolve()
@@ -66,8 +75,10 @@ def safe_unzip(zp, out):
         for m in z.infolist():
             t = (out / m.filename).resolve()
             if out not in t.parents and t != out:
-                print("  skipping unsafe member", m.filename); continue
+                print("  skipping unsafe member", m.filename)
+                continue
             z.extract(m, out)
+
 
 def extract(path, out):
     out.mkdir(parents=True, exist_ok=True)
@@ -76,13 +87,18 @@ def extract(path, out):
     else:
         subprocess.run(["tar", "-xf", str(path), "-C", str(out)], check=True)
 
+
 def main():
-    root = Path(sys.argv[1]); names = sys.argv[2:] or list(SOURCES)
+    root = Path(sys.argv[1])
+    names = sys.argv[2:] or list(SOURCES)
     for n in names:
-        s = SOURCES[n]; raw = root / "raw" / n; dl = root / "downloads" / n
+        s = SOURCES[n]
+        raw = root / "raw" / n
+        dl = root / "downloads" / n
         done = raw / ".done"
         if done.exists():
-            print(n, "already done"); continue
+            print(n, "already done")
+            continue
         dl.mkdir(parents=True, exist_ok=True)
         print("==", n, flush=True)
         try:
@@ -92,16 +108,17 @@ def main():
                     fetch(arg, dl / fname)
                 elif kind == "gdrive_file":
                     import gdown
+
                     if not (dl / fname).exists():
                         gdown.download(id=arg, output=str(dl / fname), quiet=True)
                 elif kind == "gdrive_folder":
                     import gdown
+
                     gdown.download_folder(id=arg, output=str(dl / fname), quiet=True)
-            # extract
             raw.mkdir(parents=True, exist_ok=True)
             for p in sorted(dl.iterdir()):
-                if p.name.endswith('.parts'):
-                    raise RuntimeError('incomplete ' + p.name)
+                if p.name.endswith(".parts"):
+                    raise RuntimeError("incomplete " + p.name)
                 if p.is_dir():
                     shutil.copytree(p, raw / p.name, dirs_exist_ok=True)
                     for q in list((raw / p.name).rglob("*")):
@@ -114,6 +131,7 @@ def main():
             done.write_text("ok")
         except Exception as e:
             print("FAILED", n, type(e).__name__, e, flush=True)
+
 
 if __name__ == "__main__":
     main()

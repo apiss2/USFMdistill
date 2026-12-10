@@ -1,8 +1,3 @@
-"""TN3K -> data/downstream/tn3k/{train,val,test}/{images,masks}  (masks: PNG, {0,1})
-
-train/val come from tn3k-trainval-fold<k>.json (default fold 0); test is the official test set.
-uv run python scripts/prepare/tn3k.py [--src ...] [--dst ...] [--fold 0]
-"""
 import argparse
 import json
 import shutil
@@ -16,7 +11,6 @@ SRC = Path("data/raw/tn3k/tn3k/Thyroid Dataset/tn3k")
 
 def convert_mask(src: Path, dst: Path):
     m = np.array(Image.open(src).convert("L"))
-    # masks are JPEG-compressed (values near 0 / 255): binarize
     Image.fromarray((m > 127).astype(np.uint8)).save(dst)
 
 

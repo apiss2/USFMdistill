@@ -16,10 +16,20 @@ dependencies = [
     "tensorboard",
     "scikit-learn>=1.9.1",
     "scipy",
+    "gdown",
+    "requests",
+    "opencv-python-headless",
 ]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "crap4py",
+    "pre-commit",
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "ty",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -39,3 +49,20 @@ explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--cov=usfmdistill --cov-report=term-missing --cov-report=lcov:coverage.lcov"
+
+[tool.coverage.run]
+source = ["src/usfmdistill"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "PIE"]
+ignore = ["E501", "E741", "B007"]
+
+[tool.ty.environment]
+python-version = "3.14"
+root = ["src", "scripts"]

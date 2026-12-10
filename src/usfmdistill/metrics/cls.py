@@ -9,7 +9,6 @@ def confusion(pred: np.ndarray, target: np.ndarray, n: int) -> np.ndarray:
 
 
 def macro_f1(pred: np.ndarray, target: np.ndarray, n: int) -> float:
-    """Macro F1 over classes present in target or prediction (absent classes are skipped)."""
     cm = confusion(pred, target, n)
     tp = np.diag(cm).astype(float)
     sup, pr = cm.sum(1), cm.sum(0)
@@ -19,7 +18,6 @@ def macro_f1(pred: np.ndarray, target: np.ndarray, n: int) -> float:
 
 
 def macro_auc_ovr(probs: np.ndarray, target: np.ndarray) -> float:
-    """Macro one-vs-rest AUC over classes having both positives and negatives in target."""
     n = probs.shape[1]
     aucs = []
     for c in range(n):

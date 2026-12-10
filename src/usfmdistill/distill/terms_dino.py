@@ -1,4 +1,3 @@
-"""DINOv2/v3-style terms (dino, ibot, koleo, gram) built on the fixed USFM prototypes."""
 from __future__ import annotations
 
 import torch
@@ -13,13 +12,21 @@ from usfmdistill.models.adapters import resize_to_grid
 
 
 class DinoTerm(LossTerm):
-    """Image-level DINO: student global (+ local) views vs the teacher's global views over the fixed
-    image-level prototypes. Teacher feature = patch mean (the feature the prototypes were built on)."""
     name = "dino"
-    needs_local = True  # uses local views when the batch has them
+    needs_local = True
 
-    def __init__(self, weight, protos, in_dim, student_temp=0.1, teacher_temp=0.05, method="center",
-                 hidden=2048, n_layers=3, center_momentum=0.9):
+    def __init__(
+        self,
+        weight,
+        protos,
+        in_dim,
+        student_temp=0.1,
+        teacher_temp=0.05,
+        method="center",
+        hidden=2048,
+        n_layers=3,
+        center_momentum=0.9,
+    ):
         super().__init__(weight)
         self.protos, self.student_temp, self.teacher_temp, self.method = protos, student_temp, teacher_temp, method
         self.head = DINOHead(in_dim, hidden, protos.dim, n_layers)
@@ -37,13 +44,22 @@ class DinoTerm(LossTerm):
 
 
 class IBotTerm(LossTerm):
-    """Patch-level iBOT at masked positions: student stage (resized to 14x14) -> patch head -> patch
-    prototypes, against Sinkhorn targets from the teacher's final-normed tokens of the unmasked view."""
     name = "ibot"
     needs_mask = needs_tokens = True
 
-    def __init__(self, weight, protos, in_dim, stage=2, student_temp=0.1, teacher_temp=0.05, method="sinkhorn",
-                 hidden=2048, n_layers=3, center_momentum=0.9):
+    def __init__(
+        self,
+        weight,
+        protos,
+        in_dim,
+        stage=2,
+        student_temp=0.1,
+        teacher_temp=0.05,
+        method="sinkhorn",
+        hidden=2048,
+        n_layers=3,
+        center_momentum=0.9,
+    ):
         super().__init__(weight)
         if method not in ("sinkhorn", "center"):
             raise ValueError(method)
@@ -56,7 +72,6 @@ class IBotTerm(LossTerm):
     def _targets(self, tokens, mask):
         if self.method == "sinkhorn":
             return ibot_teacher_targets(tokens, self.protos, self.teacher_temp, mask)
-        # EMA-centering: softmax((cos - center) / T); the center tracks masked tokens only
         B, D, H, W = tokens.shape
         scores = self.protos.logits(tokens.permute(0, 2, 3, 1).reshape(-1, D), 1.0)
         probs = torch.softmax((scores - self.center.center) / self.teacher_temp, dim=-1)
@@ -71,7 +86,6 @@ class IBotTerm(LossTerm):
 
 
 class KoLeoTerm(LossTerm):
-    """KoLeo on the student's global embedding, per global view (uniform spread within the batch)."""
     name = "koleo"
 
     def forward(self, ctx):
@@ -80,7 +94,6 @@ class KoLeoTerm(LossTerm):
 
 
 class GramTerm(LossTerm):
-    """Gram anchoring: patch-patch similarity of a projected student map matches the teacher's final tokens."""
     name = "gram"
     needs_tokens = True
 

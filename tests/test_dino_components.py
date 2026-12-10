@@ -59,7 +59,6 @@ def test_dino_loss_min_at_match():
     l_match = dino_loss(s_match, t, 0.1)
     l_rand = dino_loss(s_rand, t, 0.1)
     assert l_match.ndim == 0 and l_match < l_rand
-    # student view 0 vs teacher 1, student 1 vs teacher 0, student 2 vs both: 4 pairs
     assert dino_loss(s_rand, t, 0.1, same_view_pairs=None).ndim == 0
 
 

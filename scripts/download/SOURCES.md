@@ -2,8 +2,8 @@
 
 Everything here is downloaded **without login** by `scripts/download/download.py` (registry: `sources.py`), then
 `scripts/download/build_pretrain_pool.py` writes `data/pretrain/{images,manifest.csv,stats.json}`.
-Re-run: `uv run --no-project --with requests,gdown,tqdm python -I scripts/download/download.py data [names]` then
-`uv run --no-project --with pillow,numpy,opencv-python-headless,tqdm python -I scripts/download/build_pretrain_pool.py data`.
+Re-run: `uv run python scripts/download/download.py data [names]` then
+`uv run python scripts/download/build_pretrain_pool.py data`.
 Raw extractions live in `data/raw/<name>/` (labels/masks kept); archives in `data/downloads/` (can be deleted).
 
 Manifest columns: `path, source, orig_path, orig_split, width, height, benchmark_overlap`.

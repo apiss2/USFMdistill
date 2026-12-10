@@ -9,7 +9,6 @@ from .base import FinetuneBase
 
 
 def dice_loss(logits: torch.Tensor, target: torch.Tensor, eps: float = 1.0) -> torch.Tensor:
-    """Soft Dice over foreground classes (1..C-1), averaged over classes; batch-level sums."""
     n = logits.shape[1]
     p = logits.float().softmax(1)[:, 1:]
     t = F.one_hot(target, n).permute(0, 3, 1, 2)[:, 1:].float()
@@ -21,8 +20,18 @@ def dice_loss(logits: torch.Tensor, target: torch.Tensor, eps: float = 1.0) -> t
 class SegModule(FinetuneBase):
     monitor = "val/dice"
 
-    def __init__(self, backbone_cfg, num_classes, decoder="upernet", decoder_channels=128, lr=3e-4,
-                 weight_decay=0.05, layer_decay=0.8, warmup_steps=100, dice_weight=1.0):
+    def __init__(
+        self,
+        backbone_cfg,
+        num_classes,
+        decoder="upernet",
+        decoder_channels=128,
+        lr=3e-4,
+        weight_decay=0.05,
+        layer_decay=0.8,
+        warmup_steps=100,
+        dice_weight=1.0,
+    ):
         super().__init__(backbone_cfg, lr, weight_decay, layer_decay, warmup_steps)
         self.decoder = build_seg_decoder(decoder, self.backbone.channels, num_classes, channels=decoder_channels)
         self.num_classes, self.dice_weight = num_classes, dice_weight

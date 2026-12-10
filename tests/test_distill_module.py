@@ -1,6 +1,5 @@
 import csv
 
-import pytest
 import torch
 from PIL import Image
 
@@ -15,7 +14,9 @@ def test_dataset_filters(tmp_path):
         Image.new("L", (300, 260), 100).save(tmp_path / "images" / f"{i}.png")
         rows.append(dict(path=f"images/{i}.png", source=src, orig_path="", orig_split=sp, width=300, height=260))
     with open(tmp_path / "manifest.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, rows[0].keys()); w.writeheader(); w.writerows(rows)
+        w = csv.DictWriter(f, rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
     ds = UnlabeledManifestDataset(tmp_path)
     assert len(ds) == 2 and ds[0].shape == (3, 224, 224)
     assert len(UnlabeledManifestDataset(tmp_path, exclude_sources=["b"])) == 1
@@ -67,8 +68,8 @@ def test_freeze_then_unfreeze():
     m.train()
     m.update_freeze(0)
     assert not any(p.requires_grad for p in m.student.parameters())
-    assert not m.student.training  # BN stays in eval
-    m.train()  # Lightning re-calls train() each epoch
+    assert not m.student.training
+    m.train()
     assert not m.student.training
     bn = next(x for x in m.student.modules() if isinstance(x, torch.nn.BatchNorm2d))
     before = bn.running_mean.clone()
@@ -88,13 +89,13 @@ def test_param_group_lrs_and_schedule():
     out = m.configure_optimizers()
     opt, sch = out["optimizer"], out["lr_scheduler"]["scheduler"]
     lrs = {g["name"]: g["lr"] for g in opt.param_groups}
-    # LambdaLR sets initial lr = base * lambda(0): backbone is 0 while frozen
     assert lrs["backbone_decay"] == 0.0
     assert abs(lrs["proj_decay"] - 1e-3 / 4) < 1e-9
     for _ in range(5 + 3):
-        opt.step(); sch.step()
+        opt.step()
+        sch.step()
     g = {x["name"]: x["lr"] for x in opt.param_groups}
-    assert 0 < g["backbone_decay"] <= 1e-4 + 1e-12  # = base_lr * mult, never above it
+    assert 0 < g["backbone_decay"] <= 1e-4 + 1e-12
     assert g["backbone_decay"] < g["proj_decay"]
 
 

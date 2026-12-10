@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 
 from ..metrics import cls_metrics
@@ -13,8 +11,18 @@ from .base import FinetuneBase
 class ClsModule(FinetuneBase):
     monitor = "val/acc"
 
-    def __init__(self, backbone_cfg, num_classes, lr=3e-4, weight_decay=0.05, layer_decay=0.8, warmup_steps=100,
-                 head_hidden=0, head_dropout=0.1, label_smoothing=0.0):
+    def __init__(
+        self,
+        backbone_cfg,
+        num_classes,
+        lr=3e-4,
+        weight_decay=0.05,
+        layer_decay=0.8,
+        warmup_steps=100,
+        head_hidden=0,
+        head_dropout=0.1,
+        label_smoothing=0.0,
+    ):
         super().__init__(backbone_cfg, lr, weight_decay, layer_decay, warmup_steps)
         self.head = ClsHead(self.backbone.num_features, num_classes, head_hidden, head_dropout)
         self.num_classes, self.label_smoothing = num_classes, label_smoothing

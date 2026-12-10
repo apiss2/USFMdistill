@@ -1,10 +1,3 @@
-"""Layer-wise LR decay parameter groups.
-
-CNN backbones: layer ids 0 (stem + everything before the stride-4 stage output), 1..4 (the four
-feature stages). ViT backbones: 0 (embeddings, shared rel-pos bias), 1..L (blocks); final norm and the
-multi-scale neck (fpn1-4) sit at the top. Heads/decoders always get scale 1 (= base LR); a layer with
-depth-from-top d gets lr * decay**d.
-"""
 from __future__ import annotations
 
 import torch.nn as nn
@@ -24,7 +17,7 @@ def _vit_ids(bb: ViTFeatureBackbone) -> tuple[dict[str, int], int]:
     for n, _ in bb.named_parameters():
         if n.startswith("vit.blocks."):
             ids[n] = int(n.split(".")[2]) + 1
-        elif n.startswith("vit.norm.") or n.startswith("fpn"):
+        elif n.startswith(("vit.norm.", "fpn")):
             ids[n] = top
         else:
             ids[n] = 0
@@ -32,12 +25,12 @@ def _vit_ids(bb: ViTFeatureBackbone) -> tuple[dict[str, int], int]:
 
 
 def _cnn_ids(bb) -> tuple[dict[str, int], int]:
-    mods = list(bb.model.feature_info.module_name())  # selected stage modules (stride 4/8/16/32)
+    mods = list(bb.model.feature_info.module_name())
     flat = [m.replace(".", "_") for m in mods]
 
     def match(name: str):
-        for j, (m, f) in enumerate(zip(mods, flat)):
-            if name.startswith(m + ".") or name.startswith(f + "."):
+        for j, (m, f) in enumerate(zip(mods, flat, strict=False)):
+            if name.startswith((m + ".", f + ".")):
                 return j
         return None
 
@@ -49,7 +42,7 @@ def _cnn_ids(bb) -> tuple[dict[str, int], int]:
         if j is None:
             pending.append(n)
             continue
-        for q in pending:  # params between two stage modules belong to the later stage
+        for q in pending:
             ids[q] = j + 1 if seen_first else 0
         pending = []
         seen_first = True
@@ -60,18 +53,26 @@ def _cnn_ids(bb) -> tuple[dict[str, int], int]:
 
 
 def layer_ids(backbone: nn.Module) -> tuple[dict[str, int], int]:
-    """Returns ({param name: layer id}, top id). Top-id params train at the base LR."""
     return _vit_ids(backbone) if isinstance(backbone, ViTFeatureBackbone) else _cnn_ids(backbone)
 
 
-def build_param_groups(backbone: nn.Module, heads: list[nn.Module], lr: float, weight_decay: float,
-                       layer_decay: float) -> list[dict]:
+def build_param_groups(
+    backbone: nn.Module, heads: list[nn.Module], lr: float, weight_decay: float, layer_decay: float
+) -> list[dict]:
     ids, top = layer_ids(backbone)
     groups: dict[tuple, dict] = {}
 
     def add(key, name, p, lr_scale, wd):
-        g = groups.setdefault(key, {"params": [], "lr_scale": lr_scale, "lr": lr * lr_scale, "weight_decay": wd,
-                                    "name": "/".join(map(str, key))})
+        g = groups.setdefault(
+            key,
+            {
+                "params": [],
+                "lr_scale": lr_scale,
+                "lr": lr * lr_scale,
+                "weight_decay": wd,
+                "name": "/".join(map(str, key)),
+            },
+        )
         g["params"].append(p)
 
     for n, p in backbone.named_parameters():

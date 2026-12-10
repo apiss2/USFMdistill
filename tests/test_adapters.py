@@ -11,7 +11,7 @@ def test_projected_stages(alias):
     proj = StagewiseProjectors(m.channels).eval()
     with torch.no_grad():
         out = m(torch.randn(2, 3, 224, 224))
-        for p, f in zip(proj.dense, out["stages"]):
+        for p, f in zip(proj.dense, out["stages"], strict=False):
             y = resize_to_grid(p(f))
             assert y.shape == (2, 768, 14, 14)
         assert proj.glob(out["pooled"]).shape == (2, 768)

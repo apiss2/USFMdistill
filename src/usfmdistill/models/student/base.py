@@ -1,4 +1,3 @@
-"""Unified CNN student backbone interface built on timm ``features_only`` models."""
 from __future__ import annotations
 
 import timm
@@ -18,11 +17,8 @@ def _select_indices(reductions: list[int], strides=TARGET_STRIDES) -> list[int]:
 
 
 class FeatureBackbone(nn.Module):
-    """forward(x) -> {"stages": [4 maps at strides 4/8/16/32], "pooled": GAP of last stage}."""
-
     def __init__(self, timm_name: str, pretrained: bool = False, **kwargs):
         super().__init__()
-        # Probe the feature levels (cheap, never downloads weights).
         probe = timm.create_model(timm_name, pretrained=False, features_only=True)
         reductions = list(probe.feature_info.reduction())
         all_indices = list(probe.feature_info.out_indices)

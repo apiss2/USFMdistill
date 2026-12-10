@@ -9,7 +9,12 @@ from usfmdistill.models.teacher.vit_backbone import ViTFeatureBackbone
 def test_vit_shapes_and_grad(kind, dim):
     m = ViTFeatureBackbone(kind)
     out = m(torch.randn(2, 3, 224, 224))
-    assert [tuple(s.shape) for s in out["stages"]] == [(2, dim, 56, 56), (2, dim, 28, 28), (2, dim, 14, 14), (2, dim, 7, 7)]
+    assert [tuple(s.shape) for s in out["stages"]] == [
+        (2, dim, 56, 56),
+        (2, dim, 28, 28),
+        (2, dim, 14, 14),
+        (2, dim, 7, 7),
+    ]
     assert out["pooled"].shape == (2, dim)
     assert m.channels == [dim] * 4 and m.strides == [4, 8, 16, 32] and m.num_features == dim
     sum(s.mean() for s in out["stages"]).backward()
@@ -29,7 +34,7 @@ def test_distilled_roundtrip(tmp_path):
     a = build_backbone({"kind": "student", "name": "resnet18", "init": "scratch"})
     torch.save(a.model.state_dict(), tmp_path / "s.pt")
     b = build_backbone({"kind": "student", "name": "resnet18", "init": "distilled", "ckpt": str(tmp_path / "s.pt")})
-    for (k, p), q in zip(a.model.state_dict().items(), b.model.state_dict().values()):
+    for (k, p), q in zip(a.model.state_dict().items(), b.model.state_dict().values(), strict=False):
         assert torch.equal(p, q), k
 
 

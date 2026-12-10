@@ -1,7 +1,6 @@
 import csv
 from pathlib import Path
 
-import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
@@ -9,10 +8,16 @@ from .transforms import train_transform
 
 
 class UnlabeledManifestDataset(Dataset):
-    """Manifest-based unlabeled image dataset (grayscale -> 3ch). Returns a normalized tensor."""
-
-    def __init__(self, root="data/pretrain", manifest="manifest.csv", exclude_splits=("test",),
-                 exclude_sources=(), transform=None, limit=None, exclude_benchmark_overlap=True):
+    def __init__(
+        self,
+        root="data/pretrain",
+        manifest="manifest.csv",
+        exclude_splits=("test",),
+        exclude_sources=(),
+        transform=None,
+        limit=None,
+        exclude_benchmark_overlap=True,
+    ):
         self.root = Path(root)
         self.transform = transform or train_transform()
         exclude_splits, exclude_sources = set(exclude_splits or ()), set(exclude_sources or ())
@@ -40,5 +45,13 @@ class UnlabeledManifestDataset(Dataset):
 
 
 def make_loader(ds, batch_size=64, num_workers=6, shuffle=True, collate_fn=None):
-    return DataLoader(ds, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers,
-                      persistent_workers=num_workers > 0, pin_memory=True, drop_last=shuffle, collate_fn=collate_fn)
+    return DataLoader(
+        ds,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+        persistent_workers=num_workers > 0,
+        pin_memory=True,
+        drop_last=shuffle,
+        collate_fn=collate_fn,
+    )

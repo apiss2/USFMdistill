@@ -9,7 +9,20 @@ from .masked import masked_feature_loss
 from .relation import patch_similarity, relation_loss
 
 __all__ = [
-    "DINOCenter", "dense_feat_loss", "dino_loss", "frequency_domain_loss", "frequency_mask", "global_cosine_loss",
-    "gram_loss", "ibot_loss", "ibot_teacher_targets", "koleo_loss", "layer_norm_map", "masked_feature_loss",
-    "patch_similarity", "relation_loss", "sinkhorn_knopp", "teacher_targets",
+    "DINOCenter",
+    "dense_feat_loss",
+    "dino_loss",
+    "frequency_domain_loss",
+    "frequency_mask",
+    "global_cosine_loss",
+    "gram_loss",
+    "ibot_loss",
+    "ibot_teacher_targets",
+    "koleo_loss",
+    "layer_norm_map",
+    "masked_feature_loss",
+    "patch_similarity",
+    "relation_loss",
+    "sinkhorn_knopp",
+    "teacher_targets",
 ]

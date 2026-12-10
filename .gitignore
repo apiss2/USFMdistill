@@ -230,3 +230,6 @@ __marimo__/
 /vendor/
 .cache/
 /lightning_logs/
+
+# Tools
+coverage.lcov

@@ -1,7 +1,3 @@
-"""Frozen-feature linear probe on Fetal Planes DB: teacher vs student-init vs distilled student.
-
-uv run python scripts/probe.py --student resnet18 --pretrained 0 --student-ckpt out/student.pt
-"""
 import argparse
 import csv
 from pathlib import Path
@@ -85,11 +81,17 @@ def main():
     print(f"train={len(tr)} test={len(te)} classes={classes}")
 
     if not a.skip_teacher:
-      teacher, _ = build_usfm_teacher(a.teacher_ckpt)
-      teacher.to(dev)
-      probe("teacher USFM (pooled)", lambda x: teacher.forward_intermediates(x, layers=(11,))["pooled"], tr, te, dev)
-      probe("teacher USFM (mean patch)", lambda x: teacher.forward_intermediates(x, layers=(11,), norm=True)["feats"][0].mean((2, 3)), tr, te, dev)
-      del teacher
+        teacher, _ = build_usfm_teacher(a.teacher_ckpt)
+        teacher.to(dev)
+        probe("teacher USFM (pooled)", lambda x: teacher.forward_intermediates(x, layers=(11,))["pooled"], tr, te, dev)
+        probe(
+            "teacher USFM (mean patch)",
+            lambda x: teacher.forward_intermediates(x, layers=(11,), norm=True)["feats"][0].mean((2, 3)),
+            tr,
+            te,
+            dev,
+        )
+        del teacher
 
     st = build_student(a.student, pretrained=bool(a.pretrained)).to(dev).eval()
     probe(f"student init ({a.student})", lambda x: st(x)["pooled"], tr, te, dev)

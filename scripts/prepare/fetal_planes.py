@@ -1,8 +1,3 @@
-"""Fetal Planes DB -> data/downstream/fetal_planes/{train,val,test}/<Plane>/*.png
-
-Val = ~10% of the official train split, split by Patient_num (no patient appears in two splits).
-uv run python scripts/prepare/fetal_planes.py [--src ...] [--dst ...] [--val-frac 0.1] [--seed 0]
-"""
 import argparse
 import csv
 import random

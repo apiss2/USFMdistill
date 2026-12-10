@@ -1,18 +1,11 @@
-import torch
 import torch.nn.functional as F
 
 
 def layer_norm_map(x):
-    """Non-affine per-token LayerNorm over channels of a [B, C, H, W] map."""
     return F.layer_norm(x.permute(0, 2, 3, 1), x.shape[1:2]).permute(0, 3, 1, 2)
 
 
 def dense_feat_loss(pred, target, kind="smooth_l1", cosine_weight=0.0, normalize_target=True, reduction="mean"):
-    """pred, target: [B, C, H, W]. Target is layer-normed per token (non-affine) over C.
-
-    reduction="mean" -> scalar; "none" -> per-sample loss [B] (mean over C, H, W), whose batch mean
-    equals the scalar loss.
-    """
     if normalize_target:
         target = layer_norm_map(target)
     red = "mean" if reduction == "mean" else "none"

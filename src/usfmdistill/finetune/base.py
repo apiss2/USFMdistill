@@ -1,4 +1,3 @@
-"""Shared LightningModule plumbing: layer-decayed AdamW + linear warmup / cosine schedule."""
 from __future__ import annotations
 
 import math

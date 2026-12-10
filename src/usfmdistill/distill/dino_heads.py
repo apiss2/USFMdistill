@@ -1,4 +1,3 @@
-"""Student-side DINO/iBOT projection heads whose output lives in the teacher feature space."""
 from __future__ import annotations
 
 import torch
@@ -9,12 +8,6 @@ from .prototypes import FixedPrototypes
 
 
 class DINOHead(nn.Module):
-    """Image-level head: MLP(in_dim -> hidden -> hidden -> bottleneck) then L2-normalize.
-
-    forward(x [B, in_dim], prototypes=None, temp=1.0) -> (emb [B, bottleneck] unit-norm,
-    logits [B, K] = cos(emb, C)/temp or None).  Bottleneck should equal the teacher dim (768).
-    """
-
     def __init__(self, in_dim: int, hidden_dim: int = 2048, bottleneck_dim: int = 768, n_layers: int = 3):
         super().__init__()
         dims = [in_dim] + [hidden_dim] * (n_layers - 1) + [bottleneck_dim]
@@ -40,12 +33,6 @@ class DINOHead(nn.Module):
 
 
 class PatchDINOHead(nn.Module):
-    """Patch-level head with 1x1 convs for [B, in_dim, H, W] maps (e.g. stride-16 resized to 14x14).
-
-    forward(x, prototypes=None, temp=1.0) -> (emb [B, bottleneck, H, W] unit-norm over channels,
-    logits [B, K, H, W] or None).
-    """
-
     def __init__(self, in_dim: int, hidden_dim: int = 2048, bottleneck_dim: int = 768, n_layers: int = 3):
         super().__init__()
         dims = [in_dim] + [hidden_dim] * (n_layers - 1) + [bottleneck_dim]

@@ -1,4 +1,3 @@
-"""Teacher block <-> student stage mapping (0-based indices)."""
 from dataclasses import dataclass
 
 
@@ -12,7 +11,7 @@ class LayerMapping:
             raise ValueError("teacher_blocks and student_stages must have equal length")
 
     def pairs(self):
-        return list(zip(self.student_stages, self.teacher_blocks))
+        return list(zip(self.student_stages, self.teacher_blocks, strict=False))
 
 
 DEFAULT_MAPPING = LayerMapping()

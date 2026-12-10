@@ -1,4 +1,3 @@
-"""Semantic-FPN style head: top-down FPN, all levels upsampled to stride 4 and summed."""
 from __future__ import annotations
 
 import torch.nn as nn
@@ -16,12 +15,14 @@ class FPNHead(nn.Module):
         self.cls = nn.Conv2d(channels, num_classes, 1)
 
     def forward(self, stages, out_size):
-        lat = [l(s) for l, s in zip(self.lateral, stages)]
+        lat = [l(s) for l, s in zip(self.lateral, stages, strict=False)]
         for i in range(len(lat) - 1, 0, -1):
-            lat[i - 1] = lat[i - 1] + F.interpolate(lat[i], size=lat[i - 1].shape[2:], mode="bilinear", align_corners=False)
+            lat[i - 1] = lat[i - 1] + F.interpolate(
+                lat[i], size=lat[i - 1].shape[2:], mode="bilinear", align_corners=False
+            )
         size = lat[0].shape[2:]
-        y = sum(F.interpolate(m(x), size=size, mode="bilinear", align_corners=False) if x.shape[2:] != size else m(x)
-                for m, x in zip(self.smooth, lat))
+        y = sum(
+            F.interpolate(m(x), size=size, mode="bilinear", align_corners=False) if x.shape[2:] != size else m(x)
+            for m, x in zip(self.smooth, lat, strict=False)
+        )
         return F.interpolate(self.cls(self.drop(y)), size=out_size, mode="bilinear", align_corners=False)
-
-
